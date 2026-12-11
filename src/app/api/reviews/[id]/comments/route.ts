@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import models from '@/models';
 import { getDataFromToken } from '@/utils/getDataFromToken';
+import { filterText } from '@/utils/contentFilter';
 const { Comment, Like, User, Review } = models;
 
 // GET: Fetch all comments for a review
@@ -96,7 +97,7 @@ export async function POST(
 
     const comment = await Comment.create({
       user_id,
-      content,
+      content: filterText(content),
       review_id,
       post_id: null,
       ...(parent_comment_id && { parent_comment_id }),

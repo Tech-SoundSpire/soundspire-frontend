@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ForumPost } from '@/models';
 import { getDataFromToken } from '@/utils/getDataFromToken';
 import { verifyForumAccess } from '@/utils/forumAccess';
+import { filterText } from '@/utils/contentFilter';
 
 // Load the post and confirm the caller owns it. Returns the post or an error.
 async function loadOwnedPost(forumId: string, postId: string, userId: string) {
@@ -34,7 +35,7 @@ export async function PATCH(
     }
 
     const { content } = await request.json();
-    const trimmed = (content || '').toString().trim().slice(0, 5000);
+    const trimmed = filterText((content || '').toString().trim().slice(0, 5000));
     if (!trimmed) return NextResponse.json({ error: 'Content required' }, { status: 400 });
 
     result.post.content = trimmed;

@@ -4,6 +4,7 @@ import SongReview from "@/models/reviews/SongReview";
 import SongRating from "@/models/reviews/SongRating";
 import { isBanned } from "@/utils/moderation";
 import jwt from "jsonwebtoken";
+import { filterText } from "@/utils/contentFilter";
 
 function getUserId(request: NextRequest): string | null {
   const token = request.cookies.get("token")?.value;
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
       user_id: userId,
       spotify_track_id,
       rating: rating || null,
-      review_text: review_text.trim(),
+      review_text: filterText(review_text.trim()),
       contains_spoilers: contains_spoilers || false,
     });
 

@@ -61,7 +61,7 @@ export default function CommunityGuidelinesPage() {
         <li><strong>Report</strong> it. You can report any message, post, review, fan art, or user from within the app or website.</li>
         <li><strong>Block</strong> users you don&apos;t want to interact with. Blocking hides their content from you across the Services.</li>
       </ul>
-      <p>Reports are reviewed by our moderators. We may remove content, hide it, warn, suspend, or ban accounts depending on the severity and history of violations. We may act without prior notice when needed to protect people or comply with the law.</p>
+      <p>SoundSpire has <strong>zero tolerance</strong> for objectionable content and abusive users. Objectionable language is filtered automatically, and a block also notifies our moderators. Reports are reviewed by our moderators within 24 hours. We may remove content, hide it, warn, suspend, or ban accounts depending on the severity and history of violations. We may act without prior notice when needed to protect people or comply with the law.</p>
 
       <h2>8. For artists and community hosts</h2>
       <p>If you run a community hub, you help set its tone. Moderate reasonably, apply these Guidelines to your space, and don&apos;t use your community to harass, deceive, or exploit fans. See the <a href="/artist-terms">Artist Terms &amp; Conditions</a> for more.</p>

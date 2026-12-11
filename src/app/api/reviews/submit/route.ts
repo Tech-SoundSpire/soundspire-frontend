@@ -3,6 +3,7 @@ import { getDataFromToken } from '@/utils/getDataFromToken';
 import Review from '@/models/Review';
 import { User } from '@/models/User';
 import '@/models/index';
+import { filterText } from '@/utils/contentFilter';
 
 export async function POST(request: NextRequest) {
   try {
@@ -59,9 +60,9 @@ export async function POST(request: NextRequest) {
       user_id: userId,
       content_type: 'review',
       content_id: `review_${Date.now()}`,
-      content_name: title,
-      title: title,
-      text_content: content,
+      content_name: filterText(title),
+      title: filterText(title),
+      text_content: filterText(content),
       rating: 5, // Default rating, can be made configurable later
       artist_name: artist,
       artist_id: artist_id || null,
