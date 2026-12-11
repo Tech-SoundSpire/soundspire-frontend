@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { User } from "@/models/User";
 import  jwt  from "jsonwebtoken";
 import { sendEmail } from "@/utils/mailer";
+import { emailWhere } from "@/utils/emailMatch";
 
 export async function POST(req: Request) {
   try{
     const {email} = await req.json();
-    const user = await User.findOne({where:{email}});
+    const user = await User.findOne({ where: emailWhere(email) });
 
     if(!user){
       return NextResponse.json({message:"User not found"},{status:400});

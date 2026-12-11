@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { User } from "@/models/User";
 import { UserVerification } from "@/models/UserVerification";
-import { createOAuthUser, issueMobileSession } from "@/utils/mobileSession";
+import { createOAuthUser, issueMobileSession, verifyBySocialLogin } from "@/utils/mobileSession";
+import { emailWhere, normalizeEmail } from "@/utils/emailMatch";
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid token audience" }, { status: 401 });
     }
 
-    const email = tokenData.email;
+    const email = normalizeEmail(tokenData.email);
     const name = tokenData.name || email.split("@")[0];
     const picture = tokenData.picture || null;
     const googleId = tokenData.sub;
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Find or create user (same logic as callback route)
-    let userInDb = await User.findOne({ where: { email } });
+    let userInDb = await User.findOne({ where: emailWhere(email) });
     let isNewUser = false;
 
     if (!userInDb) {
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
         expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
       });
     } else {
-      if (!userInDb.is_verified) await userInDb.update({ is_verified: true });
+      await verifyBySocialLogin(userInDb);
       if (!userInDb.google_id) await userInDb.update({ google_id: googleId });
     }
 

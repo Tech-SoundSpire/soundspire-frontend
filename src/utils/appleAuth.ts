@@ -2,7 +2,8 @@ import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { User } from "@/models/User";
 import { UserVerification } from "@/models/UserVerification";
-import { createOAuthUser } from "@/utils/mobileSession";
+import { createOAuthUser, verifyBySocialLogin } from "@/utils/mobileSession";
+import { emailWhere, normalizeEmail } from "@/utils/emailMatch";
 
 const APPLE = "https://appleid.apple.com";
 // Native Sign in with Apple tokens use the iOS bundle id as the audience.
@@ -32,12 +33,12 @@ export async function verifyAppleIdToken(idToken: string, audience: string = APP
 export async function findOrCreateAppleUser(claims: jwt.JwtPayload, fullName?: string): Promise<{ user: User; isNewUser: boolean } | null> {
   const sub = claims.sub!;
   const emailVerified = claims.email_verified === true || claims.email_verified === "true";
-  const email = emailVerified && typeof claims.email === "string" ? claims.email : null;
+  const email = emailVerified && typeof claims.email === "string" ? normalizeEmail(claims.email) : null;
 
   // The Apple user id (sub) is the stable key; the email can be a private relay address.
   const link = await UserVerification.findOne({ where: { verification_type: "oauth_apple", verification_token: sub } });
   let user = link ? await User.findByPk(link.user_id) : null;
-  if (!user && email) user = await User.findOne({ where: { email } });
+  if (!user && email) user = await User.findOne({ where: emailWhere(email) });
 
   let isNewUser = false;
   if (!user) {
@@ -45,8 +46,8 @@ export async function findOrCreateAppleUser(claims: jwt.JwtPayload, fullName?: s
     isNewUser = true;
     const name = fullName?.trim() ? fullName.trim().slice(0, 100) : email.split("@")[0];
     user = await createOAuthUser({ email, full_name: name });
-  } else if (!user.is_verified) {
-    await user.update({ is_verified: true });
+  } else {
+    await verifyBySocialLogin(user);
   }
   if (!link || link.user_id !== user.user_id) {
     await UserVerification.create({ user_id: user.user_id, verification_type: "oauth_apple", verification_token: sub, is_used: true, expires_at: FAR_FUTURE() });

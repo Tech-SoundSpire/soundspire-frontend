@@ -8,8 +8,7 @@ export async function POST(request:NextRequest, context: { params: Promise<{ id:
   const { id: parent_comment_id } = await context.params;
   try {
     // The author is the signed-in user, never a user_id from the body.
-    let user_id: string | undefined;
-    try { user_id = getDataFromToken(request); } catch { user_id = undefined; }
+    const user_id = getDataFromToken(request);
     if (!user_id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     if (await isBanned(user_id)) return NextResponse.json({ error: 'This account has been suspended.' }, { status: 403 });
     const { content: raw } = await request.json();

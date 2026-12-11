@@ -39,7 +39,8 @@ export async function DELETE(request: NextRequest) {
       seq.query(`UPDATE reviews SET deleted_at = NOW() WHERE user_id = :uid AND deleted_at IS NULL`, { replacements: { uid } }),
     ]);
 
-    // Now safe to soft-delete the user
+    // Hard delete: the User model has timestamps off, so `paranoid` does not apply and the row
+    // (with all personal data) is removed.
     await user.destroy();
 
     // Clear auth cookies
