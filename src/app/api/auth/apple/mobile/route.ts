@@ -11,7 +11,6 @@ const FAR_FUTURE = () => new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000);
 // Body: { idToken, authorizationCode?, fullName? }. Apple sends the name only on the first sign-in.
 export async function POST(request: NextRequest) {
   try {
-    await connectionTestingAndHelper();
     const { idToken, authorizationCode, fullName } = await request.json();
     if (typeof idToken !== "string" || !idToken) {
       return NextResponse.json({ error: "Missing idToken" }, { status: 400 });
@@ -29,6 +28,7 @@ export async function POST(request: NextRequest) {
     const emailVerified = claims.email_verified === true || claims.email_verified === "true";
     const email = emailVerified && typeof claims.email === "string" ? claims.email : null;
 
+    await connectionTestingAndHelper();
     // The Apple user id (sub) is the stable key; the email can be a private relay address.
     const link = await UserVerification.findOne({ where: { verification_type: "oauth_apple", verification_token: sub } });
     let user = link ? await User.findByPk(link.user_id) : null;
