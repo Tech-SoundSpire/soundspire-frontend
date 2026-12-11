@@ -7,6 +7,7 @@ import Comment from '@/models/Comment';
 import Like from '@/models/Like';
 import { notifyCommunitySubscribers } from '@/utils/notifications';
 import { getDataFromToken } from '@/utils/getDataFromToken';
+import { filterText } from '@/utils/contentFilter';
 
 export async function GET(request: NextRequest) {
   try {
@@ -132,7 +133,7 @@ export async function POST(request: NextRequest) {
     const post = await Post.create({
       artist_id,
       community_id,
-      content_text,
+      content_text: filterText(content_text),
       media_urls: media_urls || [],
       media_type: media_urls?.length > 0 ? 'mixed' : 'text'
     });

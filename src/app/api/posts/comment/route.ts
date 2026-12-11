@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import models from '@/models';
 import { notifyUser } from '@/utils/notifications';
 import { getDataFromToken } from '@/utils/getDataFromToken';
+import { filterText } from '@/utils/contentFilter';
 const { Comment, Like, User } = models;
 
 export async function POST(request:NextRequest) {
@@ -25,7 +26,7 @@ export async function POST(request:NextRequest) {
 
         const comment = await Comment.create({
             user_id,
-            content,
+            content: filterText(content),
             post_id,
             ...(parent_comment_id && { parent_comment_id }),
             created_at: new Date(),

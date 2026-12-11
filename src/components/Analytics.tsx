@@ -35,12 +35,14 @@ export default function Analytics() {
                 <div role="dialog" aria-label="Analytics consent"
                     className="fixed bottom-36 md:bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md z-[9999] rounded-xl border border-white/15 bg-[#1a1625]/95 backdrop-blur p-4 text-sm text-white shadow-2xl">
                     <p className="text-white/80 mb-3">
-                        We use analytics cookies to understand how SoundSpire is used and improve it.
-                        No ads, and you can decline. <Link href="/privacy" className="text-[#FF4E27] hover:underline">Privacy Policy</Link>
+                        We use essential cookies to keep you signed in and remember your settings. With your
+                        permission we also use analytics cookies to understand how SoundSpire is used. No ads.{" "}
+                        <Link href="/privacy" className="text-[#FF4E27] hover:underline">Privacy Policy</Link>
                     </p>
                     <div className="flex gap-2 justify-end">
-                        <button onClick={() => choose("denied")} className="px-4 py-2 rounded-lg text-white/70 hover:text-white">Decline</button>
-                        <button onClick={() => choose("granted")} className="px-4 py-2 rounded-lg bg-[#FF4E27] hover:bg-[#e5431f] font-medium">Accept</button>
+                        {/* Essential cookies are always on; this only declines analytics. */}
+                        <button onClick={() => choose("denied")} className="px-4 py-2 rounded-lg border border-white/20 text-white/80 hover:text-white hover:border-white/40">Essential only</button>
+                        <button onClick={() => choose("granted")} className="px-4 py-2 rounded-lg bg-[#FF4E27] hover:bg-[#e5431f] font-medium">Accept all</button>
                     </div>
                 </div>
             )}

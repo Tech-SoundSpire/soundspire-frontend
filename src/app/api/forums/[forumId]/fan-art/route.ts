@@ -4,6 +4,7 @@ import { getDataFromToken } from '@/utils/getDataFromToken';
 import { Op } from 'sequelize';
 import { notifyCommunitySubscribers } from '@/utils/notifications';
 import { applyUgcVisibility, isBanned } from '@/utils/moderation';
+import { filterText } from '@/utils/contentFilter';
 
 // GET - List fan art posts
 export async function GET(
@@ -212,8 +213,8 @@ export async function POST(
     const post = await ForumPost.create({
       forum_id: forumId,
       user_id: userId,
-      title: title || 'Untitled',
-      content: content || '',
+      title: filterText(title || 'Untitled'),
+      content: filterText(content || ''),
       media_type: 'image',
       media_urls: imageUrls
     });

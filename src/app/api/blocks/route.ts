@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectionTestingAndHelper } from "@/utils/dbConnection";
 import { getDataFromToken } from "@/utils/getDataFromToken";
 import Block from "@/models/Block";
+import Report from "@/models/Report";
 import { User } from "@/models";
 
 // GET /api/blocks - list users the caller has blocked.
@@ -38,9 +39,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Cannot block yourself" }, { status: 400 });
     }
 
-    const [block] = await Block.findOrCreate({
+    const [block, created] = await Block.findOrCreate({
       where: { blocker_user_id: blockerId, blocked_user_id },
     });
+    // A block also files a user report, so the moderation queue (developer) is notified.
+    if (created) {
+      await Report.findOrCreate({
+        where: { reporter_user_id: blockerId, target_type: "user", target_id: String(blocked_user_id), status: "open" },
+        defaults: { reason: "other", details: "Blocked by this user" },
+      });
+    }
     return NextResponse.json({ success: true, block }, { status: 201 });
   } catch (error) {
     console.error("Error creating block:", error);

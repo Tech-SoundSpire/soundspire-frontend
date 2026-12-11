@@ -4,6 +4,7 @@ import { getDataFromToken } from '@/utils/getDataFromToken';
 import { verifyForumAccess } from '@/utils/forumAccess';
 import { applyUgcVisibility, isBanned } from '@/utils/moderation';
 import { Op } from 'sequelize';
+import { filterText } from '@/utils/contentFilter';
 
 const USER_ATTRS = ['user_id', 'username', 'full_name', 'profile_picture_url'];
 
@@ -98,7 +99,7 @@ export async function POST(
     const created = await ForumPost.create({
       forum_id: forumId,
       user_id: userId,
-      content,
+      content: filterText(content),
       media_type: body.media_type || 'text',
       media_urls: mediaUrls,
       parent_post_id: parentPostId,

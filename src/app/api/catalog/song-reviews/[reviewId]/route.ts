@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectionTestingAndHelper } from "@/utils/dbConnection";
 import SongReview from "@/models/reviews/SongReview";
 import jwt from "jsonwebtoken";
+import { filterText } from "@/utils/contentFilter";
 
 function getUserId(request: NextRequest): string | null {
   const token = request.cookies.get("token")?.value;
@@ -32,7 +33,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (review.user_id !== userId) return NextResponse.json({ error: "Not your review" }, { status: 403 });
 
     await review.update({
-      review_text: review_text.trim(),
+      review_text: filterText(review_text.trim()),
       rating: rating || null,
       updated_at: new Date(),
     });

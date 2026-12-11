@@ -42,7 +42,7 @@ export default function TermsPage() {
         <li>introduce malware, scrape at scale, reverse-engineer, or interfere with the Services;</li>
         <li>use the Services to violate any applicable law.</li>
       </ul>
-      <p>We may remove content and suspend or terminate accounts that breach these rules.</p>
+      <p><strong>Zero tolerance.</strong> SoundSpire has no tolerance for objectionable content or abusive users. We filter objectionable language automatically. You can report any content or user and block any user from within the app; a block hides that user&apos;s content from you at once and notifies our moderators. We review every report within 24 hours, remove content that breaks these rules, and suspend or permanently ban the users who posted it.</p>
 
       <h2>6. Your content</h2>
       <p>&quot;<strong>User Content</strong>&quot; means anything you post or upload, including reviews, ratings, posts, comments, and community messages.</p>

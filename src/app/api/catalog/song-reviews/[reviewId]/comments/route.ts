@@ -4,6 +4,7 @@ import ReviewComment from "@/models/reviews/ReviewComment";
 import SongReview from "@/models/reviews/SongReview";
 import { User } from "@/models/User";
 import jwt from "jsonwebtoken";
+import { filterText } from "@/utils/contentFilter";
 
 function getUserId(request: NextRequest): string | null {
   const token = request.cookies.get("token")?.value;
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const comment = await ReviewComment.create({
       user_id: userId,
       review_id: reviewId,
-      comment_text: comment_text.trim(),
+      comment_text: filterText(comment_text.trim()),
     });
 
     await SongReview.increment("comment_count", { where: { review_id: reviewId } });
