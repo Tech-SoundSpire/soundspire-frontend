@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import BaseHeading from "@/components/BaseHeading/BaseHeading";
 import BaseText from "@/components/BaseText/BaseText";
 import { getLogoUrl } from "@/utils/userProfileImageUtils";
+import AppleSignInButton from "@/components/AppleSignInButton";
 
 const fields = [
     {
@@ -244,6 +245,7 @@ export default function ArtistLoginPage() {
                             <span className="px-4 bg-white text-gray-500 text-xs">or</span>
                         </div>
                     </div>
+                    <AppleSignInButton />
                     <a
                         href="/api/auth/google"
                         className="w-full py-3 px-4 bg-gray-900 hover:bg-gray-800 border-2 border-[#FF4E27] text-white font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors"

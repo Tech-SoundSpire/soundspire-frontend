@@ -1,13 +1,22 @@
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
+import { User } from "@/models/User";
+import { UserVerification } from "@/models/UserVerification";
+import { createOAuthUser } from "@/utils/mobileSession";
 
 const APPLE = "https://appleid.apple.com";
 // Native Sign in with Apple tokens use the iOS bundle id as the audience.
-const APPLE_CLIENT_ID = process.env.APPLE_CLIENT_ID ?? "com.soundspire.ios";
+export const APPLE_IOS_CLIENT_ID = process.env.APPLE_CLIENT_ID ?? "com.soundspire.ios";
+// Website login uses the Services ID. Public (it is in the Apple login URL); unset = web login off.
+export const APPLE_WEB_CLIENT_ID = process.env.NEXT_PUBLIC_APPLE_WEB_CLIENT_ID;
+
+const FAR_FUTURE = () => new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000);
+// One stored refresh token per Apple client; a token can only be revoked by the client that got it.
+const tokenType = (clientId: string) => (clientId === APPLE_IOS_CLIENT_ID ? "apple_refresh_token" : "apple_refresh_token_web");
 
 // Verifies an Apple identity token: RS256 signature against Apple's published keys, issuer,
 // audience and expiry. Throws on any failure.
-export async function verifyAppleIdToken(idToken: string): Promise<jwt.JwtPayload> {
+export async function verifyAppleIdToken(idToken: string, audience: string = APPLE_IOS_CLIENT_ID): Promise<jwt.JwtPayload> {
   const kid = jwt.decode(idToken, { complete: true })?.header.kid;
   const res = await fetch(`${APPLE}/auth/keys`);
   if (!kid || !res.ok) throw new Error("Invalid Apple token");
@@ -15,33 +24,69 @@ export async function verifyAppleIdToken(idToken: string): Promise<jwt.JwtPayloa
   const jwk = keys.find((k) => k.kid === kid);
   if (!jwk) throw new Error("Invalid Apple token");
   const key = crypto.createPublicKey({ key: jwk, format: "jwk" });
-  return jwt.verify(idToken, key, { algorithms: ["RS256"], issuer: APPLE, audience: APPLE_CLIENT_ID }) as jwt.JwtPayload;
+  return jwt.verify(idToken, key, { algorithms: ["RS256"], issuer: APPLE, audience }) as jwt.JwtPayload;
+}
+
+// Finds the account for verified Apple claims (by Apple user id, then by Apple-verified email)
+// or creates one. Returns null when there is no account and Apple shared no email.
+export async function findOrCreateAppleUser(claims: jwt.JwtPayload, fullName?: string): Promise<{ user: User; isNewUser: boolean } | null> {
+  const sub = claims.sub!;
+  const emailVerified = claims.email_verified === true || claims.email_verified === "true";
+  const email = emailVerified && typeof claims.email === "string" ? claims.email : null;
+
+  // The Apple user id (sub) is the stable key; the email can be a private relay address.
+  const link = await UserVerification.findOne({ where: { verification_type: "oauth_apple", verification_token: sub } });
+  let user = link ? await User.findByPk(link.user_id) : null;
+  if (!user && email) user = await User.findOne({ where: { email } });
+
+  let isNewUser = false;
+  if (!user) {
+    if (!email) return null;
+    isNewUser = true;
+    const name = fullName?.trim() ? fullName.trim().slice(0, 100) : email.split("@")[0];
+    user = await createOAuthUser({ email, full_name: name });
+  } else if (!user.is_verified) {
+    await user.update({ is_verified: true });
+  }
+  if (!link || link.user_id !== user.user_id) {
+    await UserVerification.create({ user_id: user.user_id, verification_type: "oauth_apple", verification_token: sub, is_used: true, expires_at: FAR_FUTURE() });
+  }
+  return { user, isNewUser };
 }
 
 // Calls Apple's REST API with a client secret signed by the Sign in with Apple key (.p8).
 // Returns null when the key is not configured or the call fails.
-async function appleForm(path: string, params: Record<string, string>): Promise<Response | null> {
+async function appleForm(path: string, clientId: string, params: Record<string, string>): Promise<Response | null> {
   const { APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY } = process.env;
   if (!APPLE_TEAM_ID || !APPLE_KEY_ID || !APPLE_PRIVATE_KEY) return null;
   const clientSecret = jwt.sign({}, APPLE_PRIVATE_KEY.replace(/\\n/g, "\n"), {
-    algorithm: "ES256", keyid: APPLE_KEY_ID, issuer: APPLE_TEAM_ID, subject: APPLE_CLIENT_ID, audience: APPLE, expiresIn: "5m",
+    algorithm: "ES256", keyid: APPLE_KEY_ID, issuer: APPLE_TEAM_ID, subject: clientId, audience: APPLE, expiresIn: "5m",
   });
   const res = await fetch(`${APPLE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: APPLE_CLIENT_ID, client_secret: clientSecret, ...params }),
+    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...params }),
   });
   if (!res.ok) console.error(`Apple ${path} failed: ${res.status}`);
   return res.ok ? res : null;
 }
 
-// Exchanges the one-time authorization code for a refresh token, kept so it can be revoked later.
-export async function exchangeAppleCode(code: string): Promise<string | null> {
-  const res = await appleForm("/auth/token", { grant_type: "authorization_code", code });
-  return res ? (((await res.json()) as { refresh_token?: string }).refresh_token ?? null) : null;
+// Exchanges the one-time authorization code for a refresh token and keeps it, so account
+// deletion can revoke Apple access. Skipped when the key is not configured.
+export async function saveAppleRefreshToken(userId: string, code: string, clientId: string, redirectUri?: string) {
+  const res = await appleForm("/auth/token", clientId, { grant_type: "authorization_code", code, ...(redirectUri && { redirect_uri: redirectUri }) });
+  const refreshToken = res ? ((await res.json()) as { refresh_token?: string }).refresh_token : undefined;
+  if (!refreshToken) return;
+  const verification_type = tokenType(clientId);
+  await UserVerification.destroy({ where: { user_id: userId, verification_type } });
+  await UserVerification.create({ user_id: userId, verification_type, verification_token: refreshToken, is_used: true, expires_at: FAR_FUTURE() });
 }
 
-// Revokes the user's Apple tokens. App Store rule 5.1.1(v): required when the account is deleted.
-export async function revokeAppleToken(refreshToken: string): Promise<boolean> {
-  return !!(await appleForm("/auth/revoke", { token: refreshToken, token_type_hint: "refresh_token" }));
+// Revokes every stored Apple token of the user. App Store rule 5.1.1(v): required on account deletion.
+export async function revokeAppleTokens(userId: string) {
+  const clients = [APPLE_IOS_CLIENT_ID, APPLE_WEB_CLIENT_ID].filter((c): c is string => !!c);
+  for (const clientId of clients) {
+    const row = await UserVerification.findOne({ where: { user_id: userId, verification_type: tokenType(clientId) } });
+    if (row) await appleForm("/auth/revoke", clientId, { token: row.verification_token, token_type_hint: "refresh_token" }).catch(() => null);
+  }
 }

@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectionTestingAndHelper } from "@/utils/dbConnection";
 import { User } from "@/models/User";
 import jwt from "jsonwebtoken";
-import { UserVerification } from "@/models/UserVerification";
-import { revokeAppleToken } from "@/utils/appleAuth";
+import { revokeAppleTokens } from "@/utils/appleAuth";
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -23,8 +22,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Revoke Sign in with Apple access first (App Store 5.1.1(v)); the token row is deleted below.
-    const appleToken = await UserVerification.findOne({ where: { user_id: uid, verification_type: "apple_refresh_token" } });
-    if (appleToken) await revokeAppleToken(appleToken.verification_token).catch(() => false);
+    await revokeAppleTokens(uid);
 
     // Clean up related records BEFORE deleting user (to avoid FK constraint errors)
     const seq = User.sequelize!;
