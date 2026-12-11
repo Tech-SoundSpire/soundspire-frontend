@@ -13,6 +13,7 @@ import Forum from "@/models/Forum";
 import { createArtistSlug } from "@/utils/createArtistSlug";
 import { sendEmail } from "@/utils/mailer";
 import { ARTIST_UNDER_REVIEW } from "@/utils/artistReview";
+import { emailWhere, normalizeEmail } from "@/utils/emailMatch";
 
 interface DecodedToken {
     id: string;
@@ -48,12 +49,13 @@ export async function POST(request: NextRequest) {
             third_party_id,
             // account fields when not logged in
             username,
-            email,
+            email: rawEmail,
             password_hash,
             socials,
             genre_names,
             distribution_company,
         } = body;
+        const email = rawEmail ? normalizeEmail(rawEmail) : rawEmail;
 
         if (!artist_name || !artist_name.trim()) {
             return NextResponse.json(
@@ -106,7 +108,7 @@ export async function POST(request: NextRequest) {
             }
 
             let user: InstanceType<typeof User> | null = await User.findOne({
-                where: { email },
+                where: emailWhere(email),
             });
 
             // An email maps to exactly one account. If one already exists, a fresh artist

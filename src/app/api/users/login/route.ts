@@ -6,6 +6,7 @@ import bcryptjs from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Artist from "@/models/Artist";
 import { isArtistUnderReview, UNDER_REVIEW_MESSAGE } from "@/utils/artistReview";
+import { emailWhere } from "@/utils/emailMatch";
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,11 +20,7 @@ export async function POST(request: NextRequest) {
     // console.log(reqBody); // disabled: logs the plaintext password
 
     //Getting the user
-    const user = await User.findOne({
-      where: {
-        email,
-      },
-    });
+    const user = await User.findOne({ where: emailWhere(email) });
 
     //Checking if the user exists
     if (!user) {

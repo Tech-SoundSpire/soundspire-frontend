@@ -43,11 +43,12 @@ export async function POST(request: NextRequest) {
       where: { blocker_user_id: blockerId, blocked_user_id },
     });
     // A block also files a user report, so the moderation queue (developer) is notified.
+    // Best effort: the block itself already succeeded.
     if (created) {
       await Report.findOrCreate({
         where: { reporter_user_id: blockerId, target_type: "user", target_id: String(blocked_user_id), status: "open" },
         defaults: { reason: "other", details: "Blocked by this user" },
-      });
+      }).catch((e) => console.error("Block report failed:", e));
     }
     return NextResponse.json({ success: true, block }, { status: 201 });
   } catch (error) {
