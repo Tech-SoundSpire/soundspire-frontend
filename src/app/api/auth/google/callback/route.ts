@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { User } from "@/models/User";
 import { UserVerification } from "@/models/UserVerification";
@@ -75,7 +76,8 @@ export async function GET(request: Request) {
     }
 
     // Attempt to find or create user in DB
-    const hashedPassword = await bcrypt.hash(userData.email, 10);
+    // Random hash: a social-login account has no usable password until the user resets it.
+    const hashedPassword = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
     const baseUsername = userData.email
       .split("@")[0]
       .replace(/[^a-zA-Z0-9]/g, "_");

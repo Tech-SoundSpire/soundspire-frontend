@@ -50,11 +50,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    //Checking the password
-    const validPassword = await bcryptjs.compare(
-      password_hash,
-      user.password_hash!,
-    );
+    //Checking the password. Older Google accounts stored bcrypt(email) as the hash,
+    //so the email itself is never accepted as a password.
+    const validPassword =
+      typeof password_hash === "string" &&
+      password_hash.trim().toLowerCase() !== String(user.email).toLowerCase() &&
+      (await bcryptjs.compare(password_hash, user.password_hash!));
 
     if (!validPassword) {
       console.log("Incorrect password!");
