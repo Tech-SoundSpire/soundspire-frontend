@@ -14,6 +14,7 @@ import { getLogoUrl } from "@/utils/userProfileImageUtils";
 import BaseHeading from "@/components/BaseHeading/BaseHeading";
 import BaseText from "@/components/BaseText/BaseText";
 import ErrorIcon from "@/components/ErrorIcon";
+import AppleSignInButton from "@/components/AppleSignInButton";
 
 const fields = [
     {
@@ -376,6 +377,7 @@ export default function SignupPage() {
                         {loading ? "Signing Up..." : "Sign Up  →"}
                     </button>
 
+                    <div className="mt-2"><AppleSignInButton /></div>
                     <button
                         onClick={handleGoogleLogin}
                         disabled={isGoogleLoading}

@@ -11,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import BaseHeading from "@/components/BaseHeading/BaseHeading";
 import BaseText from "@/components/BaseText/BaseText";
 import { getLogoUrl } from "@/utils/userProfileImageUtils";
+import AppleSignInButton from "@/components/AppleSignInButton";
 
 const fields = [
     {
@@ -259,6 +260,7 @@ function LoginPageInner() {
                         </div>
                     </div>
 
+                    <AppleSignInButton />
                     {/* Google Login Button */}
                     <button
                         onClick={handleGoogleLogin}
