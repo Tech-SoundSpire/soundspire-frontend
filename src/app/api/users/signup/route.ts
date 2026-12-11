@@ -8,6 +8,7 @@ import {
     getDefaultProfileImageUrl,
     getImageUrl,
 } from "@/utils/userProfileImageUtils";
+import { emailWhere, normalizeEmail } from "@/utils/emailMatch";
 
 export async function POST(request: NextRequest) {
     try {
@@ -16,10 +17,11 @@ export async function POST(request: NextRequest) {
         const reqBody = await request.json();
 
         // ✅ MATCHES User model field name
-        const { username, email, password_hash, profile_picture_url } = reqBody;
+        const { username, email: rawEmail, password_hash, profile_picture_url } = reqBody;
+        const email = normalizeEmail(rawEmail);
 
         // 1️⃣ Check if email already exists
-        const existingUser = await User.findOne({ where: { email } });
+        const existingUser = await User.findOne({ where: emailWhere(email) });
         if (existingUser) {
             return NextResponse.json(
                 { error: "Email already in use. Please log in instead.", redirect: "/login" },

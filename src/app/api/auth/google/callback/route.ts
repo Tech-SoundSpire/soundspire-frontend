@@ -6,6 +6,8 @@ import UserPreferences from "@/models/UserPreferences";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { isArtistUnderReview } from "@/utils/artistReview";
+import { emailWhere, normalizeEmail } from "@/utils/emailMatch";
+import { verifyBySocialLogin } from "@/utils/mobileSession";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +72,7 @@ export async function GET(request: Request) {
     });
 
     const userData = await userResponse.json();
+    userData.email = normalizeEmail(userData.email);
 
     if (!userResponse.ok) {
       throw new Error("Failed to get user info");
@@ -82,7 +85,7 @@ export async function GET(request: Request) {
       .split("@")[0]
       .replace(/[^a-zA-Z0-9]/g, "_");
 
-    let userInDb = await User.findOne({ where: { email: userData.email } });
+    let userInDb = await User.findOne({ where: emailWhere(userData.email) });
     let isNewUser = false;
 
     if (!userInDb) {
@@ -122,9 +125,7 @@ export async function GET(request: Request) {
       });
     } else {
       // Existing user logging in via Google — verify email and link Google ID
-      if (!userInDb.is_verified) {
-        await userInDb.update({ is_verified: true });
-      }
+      await verifyBySocialLogin(userInDb);
       if (!userInDb.google_id) {
         await userInDb.update({ google_id: userData.id });
       }
