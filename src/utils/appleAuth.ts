@@ -55,28 +55,42 @@ export async function findOrCreateAppleUser(claims: jwt.JwtPayload, fullName?: s
   return { user, isNewUser };
 }
 
+// The .p8 key from APPLE_PRIVATE_KEY, in any pasted form: with real or escaped line breaks, on one
+// line, or only the base64 body. Env stores often mangle PEM line breaks.
+function applePrivateKey(raw: string): crypto.KeyObject {
+  const body = raw.replace(/\\n/g, "\n").replace(/-----(BEGIN|END) PRIVATE KEY-----/g, "").replace(/\s+/g, "");
+  const pem = `-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g)?.join("\n")}\n-----END PRIVATE KEY-----\n`;
+  return crypto.createPrivateKey({ key: pem, format: "pem" });
+}
+
 // Calls Apple's REST API with a client secret signed by the Sign in with Apple key (.p8).
-// Returns null when the key is not configured or the call fails.
+// Returns null when the key is not configured or anything fails: this only serves token
+// revocation, so it must never break a login or an account deletion.
 async function appleForm(path: string, clientId: string, params: Record<string, string>): Promise<Response | null> {
   const { APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY } = process.env;
   if (!APPLE_TEAM_ID || !APPLE_KEY_ID || !APPLE_PRIVATE_KEY) return null;
-  const clientSecret = jwt.sign({}, APPLE_PRIVATE_KEY.replace(/\\n/g, "\n"), {
-    algorithm: "ES256", keyid: APPLE_KEY_ID, issuer: APPLE_TEAM_ID, subject: clientId, audience: APPLE, expiresIn: "5m",
-  });
-  const res = await fetch(`${APPLE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...params }),
-  });
-  if (!res.ok) console.error(`Apple ${path} failed: ${res.status}`);
-  return res.ok ? res : null;
+  try {
+    const clientSecret = jwt.sign({}, applePrivateKey(APPLE_PRIVATE_KEY), {
+      algorithm: "ES256", keyid: APPLE_KEY_ID, issuer: APPLE_TEAM_ID, subject: clientId, audience: APPLE, expiresIn: "5m",
+    });
+    const res = await fetch(`${APPLE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...params }),
+    });
+    if (!res.ok) console.error(`Apple ${path} failed: ${res.status} ${await res.text()}`);
+    return res.ok ? res : null;
+  } catch (error) {
+    console.error(`Apple ${path} skipped:`, error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 // Exchanges the one-time authorization code for a refresh token and keeps it, so account
 // deletion can revoke Apple access. Skipped when the key is not configured.
 export async function saveAppleRefreshToken(userId: string, code: string, clientId: string, redirectUri?: string) {
   const res = await appleForm("/auth/token", clientId, { grant_type: "authorization_code", code, ...(redirectUri && { redirect_uri: redirectUri }) });
-  const refreshToken = res ? ((await res.json()) as { refresh_token?: string }).refresh_token : undefined;
+  const refreshToken = res ? ((await res.json().catch(() => ({}))) as { refresh_token?: string }).refresh_token : undefined;
   if (!refreshToken) return;
   const verification_type = tokenType(clientId);
   await UserVerification.destroy({ where: { user_id: userId, verification_type } });
