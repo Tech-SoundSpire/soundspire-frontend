@@ -13,13 +13,14 @@ export class UserVerification
   extends Model<UserVerificationAttributes, UserVerificationCreationAttributes>
   implements UserVerificationAttributes
 {
-  verification_id!: string;
-  user_id!: string;
-  verification_token!: string;
-  verification_type!: "email" | "password_reset" | string;
-  expires_at!: Date;
-  created_at?: Date;
-  is_used?: boolean;
+  // `declare`, not class fields: real fields would hide Sequelize's values (reads give undefined).
+  declare verification_id: string;
+  declare user_id: string;
+  declare verification_token: string;
+  declare verification_type: "email" | "password_reset" | string;
+  declare expires_at: Date;
+  declare created_at?: Date;
+  declare is_used?: boolean;
 }
 
 UserVerification.init(
